@@ -1,0 +1,357 @@
+type Query {
+    health: String!
+    me: Account!
+    myBrands: [Brand!]!
+    factories: [Factory!]!
+    productionSpecs: [ProductionSpec!]!
+    poolBatches(status: PoolStatus): [PoolBatch!]!
+    adminDashboard: AdminDashboard!
+    adminUsers: [Account!]!
+}
+
+type Mutation {
+    register(input: RegisterInput!): AuthPayload!
+    login(input: LoginInput!): AuthPayload!
+    askPackPoolAssistant(input: AssistantChatInput!): AssistantReply!
+    createBrand(input: BrandInput!): Brand!
+    addBrandMember(input: BrandMemberInput!): BrandMember!
+    createFactory(input: FactoryInput!): Factory!
+    addFactoryCapability(input: CapabilityInput!): FactoryCapability!
+    createProductionSpec(input: ProductionSpecInput!): ProductionSpec!
+    createPoolBatch(input: PoolBatchInput!): PoolBatch!
+    approvePoolFactory(poolId: ID!, approved: Boolean!, reason: String): PoolBatch!
+    transitionPool(poolId: ID!, status: PoolStatus!, reason: String): PoolBatch!
+    setPoolQuantity(poolId: ID!, quantity: Int!): PoolBatch!
+    setBrandStatus(brandId: ID!, status: BrandStatus!): Brand!
+    setFactoryVerification(factoryId: ID!, status: VerificationStatus!): Factory!
+    setUserEnabled(userId: ID!, enabled: Boolean!): Account!
+}
+
+input AssistantChatInput {
+    message: String!
+    currentPage: AssistantPage!
+    clientSessionId: String!
+}
+
+type AssistantReply {
+    answer: String!
+    mode: AssistantMode!
+    notice: String
+    actions: [AssistantAction!]!
+}
+
+type AssistantAction {
+    label: String!
+    target: AssistantTarget!
+}
+
+enum AssistantMode {
+    AI
+    LOCAL_HELP
+}
+
+enum AssistantPage {
+    LANDING
+    AUTH
+    OVERVIEW
+    BRANDS
+    FACTORIES
+    SPECIFICATIONS
+    PRODUCTION_POOLS
+    ADMIN
+}
+
+enum AssistantTarget {
+    LANDING
+    HOW_IT_WORKS
+    BUSINESSES
+    FACTORIES
+    LOGIN
+    SIGNUP_BUSINESS
+    SIGNUP_FACTORY
+    OVERVIEW
+    BRANDS
+    SPECIFICATIONS
+    PRODUCTION_POOLS
+    ADMIN
+}
+
+input RegisterInput {
+    email: String!
+    password: String!
+    fullName: String!
+    accountType: RegistrationType!
+}
+
+input LoginInput {
+    email: String!
+    password: String!
+}
+
+input BrandInput {
+    name: String!
+    legalName: String
+    taxId: String
+    contactEmail: String!
+    contactPhone: String
+    addressLine: String
+    city: String
+    countryCode: String
+}
+
+input BrandMemberInput {
+    brandId: ID!
+    email: String!
+    role: BrandRole!
+}
+
+input FactoryInput {
+    name: String!
+    legalName: String
+    taxId: String
+    contactEmail: String!
+    contactPhone: String
+    addressLine: String
+    city: String
+    countryCode: String
+    setupConstraints: String
+}
+
+input CapabilityInput {
+    factoryId: ID!
+    productType: ProductType!
+    minQuantity: Int!
+    maxQuantity: Int!
+    minWidthMm: Float
+    maxWidthMm: Float
+    minHeightMm: Float
+    maxHeightMm: Float
+    notes: String
+    options: [CapabilityOptionInput!]
+}
+
+input CapabilityOptionInput {
+    optionType: CapabilityOptionType!
+    optionValue: String!
+}
+
+input ProductionSpecInput {
+    productType: ProductType!
+    material: String!
+    widthMm: Float!
+    heightMm: Float!
+    depthMm: Float
+    thicknessMm: Float
+    printingTechnology: String!
+    finish: String!
+    adhesiveType: String
+    cuttingType: String
+    colorRequirements: String
+    attributesJson: String
+}
+
+input PoolBatchInput {
+    productionSpecId: ID!
+    factoryId: ID!
+    targetQuantity: Int!
+    maxQuantity: Int!
+    deadline: String!
+    setupCost: Float
+    pricingTiers: [PricingTierInput!]!
+}
+
+input PricingTierInput {
+    minQuantity: Int!
+    maxQuantity: Int
+    factoryUnitCost: Float!
+    marginRate: Float!
+}
+
+type AuthPayload {
+    token: String!
+    expiresAt: String!
+    account: Account!
+}
+
+type Account {
+    id: ID!
+    email: String!
+    fullName: String!
+    phone: String
+    platformRole: PlatformRole!
+    enabled: Boolean!
+}
+
+type Brand {
+    id: ID!
+    name: String!
+    legalName: String
+    taxId: String
+    contactEmail: String!
+    contactPhone: String
+    addressLine: String
+    city: String
+    countryCode: String!
+    status: BrandStatus!
+    members: [BrandMember!]!
+}
+
+type BrandMember {
+    id: ID!
+    brandId: ID!
+    userId: ID!
+    email: String!
+    fullName: String!
+    role: BrandRole!
+}
+
+type Factory {
+    id: ID!
+    name: String!
+    legalName: String
+    taxId: String
+    contactEmail: String!
+    contactPhone: String
+    city: String
+    countryCode: String!
+    verificationStatus: VerificationStatus!
+    setupConstraints: String
+    capabilities: [FactoryCapability!]!
+}
+
+type FactoryCapability {
+    id: ID!
+    productType: ProductType!
+    minQuantity: Int!
+    maxQuantity: Int!
+    minWidthMm: Float
+    maxWidthMm: Float
+    minHeightMm: Float
+    maxHeightMm: Float
+    notes: String
+    options: [CapabilityOption!]!
+}
+
+type CapabilityOption {
+    optionType: CapabilityOptionType!
+    optionValue: String!
+}
+
+type ProductionSpec {
+    id: ID!
+    productType: ProductType!
+    material: String!
+    widthMm: Float!
+    heightMm: Float!
+    depthMm: Float
+    thicknessMm: Float
+    printingTechnology: String!
+    finish: String!
+    adhesiveType: String
+    cuttingType: String
+    colorRequirements: String
+    attributesJson: String!
+    specHash: String!
+}
+
+type PoolBatch {
+    id: ID!
+    status: PoolStatus!
+    factoryApprovalStatus: FactoryApprovalStatus!
+    productionSpec: ProductionSpec!
+    factory: Factory!
+    createdBy: Account!
+    targetQuantity: Int!
+    maxQuantity: Int!
+    currentQuantity: Int!
+    currency: String!
+    setupCost: Float!
+    deadline: String!
+    pricingTiers: [PricingTier!]!
+    transitions: [PoolTransition!]!
+}
+
+type PricingTier {
+    minQuantity: Int!
+    maxQuantity: Int
+    factoryUnitCost: Float!
+    marginRate: Float!
+    customerUnitPrice: Float!
+}
+
+type PoolTransition {
+    fromStatus: PoolStatus
+    toStatus: PoolStatus!
+    actorName: String
+    reason: String
+    createdAt: String!
+}
+
+type AdminDashboard {
+    userCount: Int!
+    brandCount: Int!
+    factoryCount: Int!
+    poolCount: Int!
+    pendingFactories: Int!
+}
+
+enum RegistrationType {
+    BUSINESS_USER
+    FACTORY_MANAGER
+}
+
+enum PlatformRole {
+    BUSINESS_USER
+    FACTORY_MANAGER
+    ADMIN
+}
+
+enum BrandRole {
+    BUSINESS_OWNER
+    BUSINESS_MEMBER
+}
+
+enum BrandStatus {
+    ACTIVE
+    SUSPENDED
+}
+
+enum VerificationStatus {
+    PENDING
+    VERIFIED
+    REJECTED
+    SUSPENDED
+}
+
+enum ProductType {
+    LABEL
+    PAPER_BAG
+    CARDBOARD_PACKAGING
+    PRODUCT_BOX
+    OTHER
+}
+
+enum CapabilityOptionType {
+    MATERIAL
+    PRINTING_TECHNOLOGY
+    FINISH
+    ADHESIVE_TYPE
+    CUTTING_TYPE
+}
+
+enum PoolStatus {
+    OPEN
+    PENDING_FACTORY_APPROVAL
+    READY_TO_LOCK
+    LOCKED
+    IN_PRODUCTION
+    COMPLETED
+    EXPIRED
+    CANCELLED
+}
+
+enum FactoryApprovalStatus {
+    PENDING
+    APPROVED
+    REJECTED
+}
